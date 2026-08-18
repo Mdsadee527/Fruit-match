@@ -1,0 +1,1730 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#2a1b3d">
+<title>🍓 Fruit Match — Fruit Land 🍎</title>
+<style>
+  :root{
+    --bg-deep:#1c1235;
+    --bg-mid:#5a2657;
+    --bg-warm:#ff7b54;
+    --card:#241a3d;
+    --card-edge:#4a2f6e;
+    --tile-face:#2f2154;
+    --tile-face-2:#3a2a68;
+    --tile-glow: rgba(255,214,120,0.25);
+    --ink:#fff6ea;
+    --ink-soft:#c9b8e8;
+    --leaf:#3fae5a;
+    --leaf-dark:#2c8a45;
+    --sun:#ffc93c;
+    --sun-dark:#f2a900;
+    --berry:#ff5b9a;
+    --berry-dark:#e8437b;
+    --gold:#ffd977;
+    --shadow: 0 10px 30px rgba(10,4,25,0.55);
+    font-family: "Baloo 2","Comic Sans MS", ui-rounded, "SF Pro Rounded", system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+
+  *{ box-sizing:border-box; -webkit-tap-highlight-color: transparent; }
+
+  html,body{
+    margin:0; padding:0; height:100%;
+    overscroll-behavior:none;
+  }
+
+  body{
+    min-height:100vh;
+    min-height:100dvh;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    background:
+      radial-gradient(circle at 15% 8%, rgba(255,201,60,0.20), transparent 45%),
+      radial-gradient(circle at 88% 88%, rgba(232,67,123,0.30), transparent 50%),
+      radial-gradient(circle at 50% 50%, rgba(120,80,200,0.15), transparent 60%),
+      linear-gradient(160deg, var(--bg-deep) 0%, var(--bg-mid) 55%, var(--bg-warm) 100%);
+    background-attachment: fixed;
+    padding: 12px;
+    color: var(--ink);
+    user-select:none;
+    -webkit-user-select:none;
+    touch-action: manipulation;
+    overflow:hidden;
+    position:fixed;
+    inset:0;
+  }
+
+  /* ===================== AMBIENT / FRUIT LAND DECOR ===================== */
+  .ambient{ position:fixed; inset:0; z-index:0; pointer-events:none; overflow:hidden; }
+  .ambient span.fruit-drift{
+    position:absolute; font-size:30px; opacity:0.12; filter: blur(0.4px);
+    animation: drift linear infinite;
+  }
+  .ambient span.sparkle{
+    position:absolute; width:6px; height:6px; border-radius:50%;
+    background: radial-gradient(circle, #fff 0%, rgba(255,255,255,0) 70%);
+    opacity:0.7; animation: twinkle ease-in-out infinite;
+  }
+  .ambient .cloud{
+    position:absolute; opacity:0.08; filter:blur(1px);
+    background: radial-gradient(circle, #fff, transparent 70%);
+    border-radius:50%;
+    animation: cloudDrift linear infinite;
+  }
+  @keyframes drift{
+    0%{ transform: translateY(112vh) rotate(0deg); }
+    100%{ transform: translateY(-15vh) rotate(360deg); }
+  }
+  @keyframes twinkle{
+    0%,100%{ opacity:0.15; transform:scale(0.7);} 50%{ opacity:0.9; transform:scale(1.3);}
+  }
+  @keyframes cloudDrift{
+    0%{ transform: translateX(-20vw); } 100%{ transform: translateX(120vw); }
+  }
+
+  .app{
+    position:relative; z-index:1;
+    width:100%;
+    max-width: 480px;
+    height:100%;
+    max-height: 900px;
+    display:flex;
+    flex-direction:column;
+    justify-content:center;
+  }
+
+  .screen{ display:none; flex-direction:column; height:100%; }
+  .screen.active{ display:flex; }
+
+  /* ===================== START SCREEN ===================== */
+  #startScreen{
+    align-items:center;
+    justify-content:center;
+    text-align:center;
+    gap: 22px;
+    padding: 20px 10px;
+  }
+
+  .logo-wrap{
+    display:flex; flex-direction:column; align-items:center; gap:6px;
+    animation: logoFloat 3.2s ease-in-out infinite;
+  }
+  @keyframes logoFloat{
+    0%,100%{ transform: translateY(0); } 50%{ transform: translateY(-8px); }
+  }
+
+  .logo-fruits{ font-size: 46px; filter: drop-shadow(0 6px 10px rgba(0,0,0,0.4)); }
+
+  .logo-title{
+    font-size: 40px;
+    font-weight: 900;
+    letter-spacing: 1px;
+    background: linear-gradient(120deg, var(--gold), var(--berry) 55%, var(--sun));
+    -webkit-background-clip:text;
+    background-clip:text;
+    color: transparent;
+    text-shadow: 0 4px 18px rgba(255,180,80,0.35);
+    line-height:1.15;
+  }
+
+  .logo-sub{
+    color: var(--ink-soft);
+    font-size: 14px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    font-weight:700;
+  }
+
+  .menu-buttons{ display:flex; flex-direction:column; gap:14px; width: 78%; max-width:280px; }
+
+  .btn{
+    border:none;
+    border-radius: 18px;
+    font-family: inherit;
+    font-weight: 800;
+    font-size: 17px;
+    letter-spacing: 0.4px;
+    cursor:pointer;
+    padding: 15px;
+    color:#fff;
+    position:relative;
+    touch-action: manipulation;
+    transition: transform 0.08s ease;
+  }
+  .btn:active{ transform: scale(0.96); }
+
+  .btn-primary{
+    background: linear-gradient(135deg, #ffdd6a, var(--sun-dark));
+    color: #4a2f00;
+    box-shadow: 0 6px 0 #c98800, 0 12px 26px rgba(255,180,20,0.35);
+    font-size: 19px;
+  }
+  .btn-primary.pulse{ animation: btnGlow 1.8s ease-in-out infinite; }
+  @keyframes btnGlow{
+    0%,100%{ box-shadow: 0 6px 0 #c98800, 0 12px 26px rgba(255,180,20,0.35); }
+    50%{ box-shadow: 0 6px 0 #c98800, 0 12px 40px rgba(255,210,80,0.75); }
+  }
+  .btn-primary:active{ transform: scale(0.95) translateY(3px); box-shadow: 0 2px 0 #c98800, 0 4px 12px rgba(255,180,20,0.3); }
+
+  .btn-secondary{
+    background: linear-gradient(135deg, var(--tile-face-2), var(--tile-face));
+    border: 2px solid var(--card-edge);
+    box-shadow: 0 5px 0 rgba(0,0,0,0.25);
+  }
+  .btn-secondary:active{ transform: scale(0.95) translateY(2px); box-shadow: 0 2px 0 rgba(0,0,0,0.25); }
+
+  .btn-green{
+    background: linear-gradient(135deg, var(--leaf), var(--leaf-dark));
+    box-shadow: 0 6px 0 var(--leaf-dark), 0 10px 18px rgba(0,0,0,0.25);
+  }
+  .btn-green:active{ transform: scale(0.96) translateY(3px); box-shadow: 0 2px 0 var(--leaf-dark); }
+
+  .btn-pink{
+    background: linear-gradient(135deg, var(--berry), var(--berry-dark));
+    box-shadow: 0 6px 0 var(--berry-dark), 0 10px 18px rgba(0,0,0,0.25);
+  }
+  .btn-pink:active{ transform: scale(0.96) translateY(3px); box-shadow: 0 2px 0 var(--berry-dark); }
+
+  .start-best{
+    color: var(--gold);
+    font-size: 14px;
+    font-weight:700;
+    letter-spacing:0.5px;
+  }
+
+  /* ===================== GAME SCREEN / HUD ===================== */
+  #gameScreen{ padding: 6px 2px; gap: 8px; }
+
+  .hud{
+    background: linear-gradient(160deg, var(--card), #1a1230);
+    border: 2px solid var(--card-edge);
+    border-radius: 20px;
+    padding: 10px 12px;
+    box-shadow: var(--shadow);
+    display:flex;
+    flex-direction:column;
+    gap:8px;
+  }
+
+  .hud-top{ display:flex; align-items:center; justify-content:space-between; gap:8px; }
+
+  .hud-title{
+    font-size: 15px; font-weight:900; letter-spacing:0.5px;
+    color: var(--gold);
+    white-space:nowrap;
+  }
+
+  .hud-icon-btns{ display:flex; gap:6px; }
+  .icon-btn{
+    border:none; width:38px; height:38px; border-radius:12px;
+    background: var(--tile-face-2);
+    border: 2px solid var(--card-edge);
+    color: var(--ink);
+    font-size:17px;
+    display:flex; align-items:center; justify-content:center;
+    cursor:pointer; touch-action: manipulation;
+  }
+  .icon-btn:active{ transform: scale(0.9); }
+  .icon-btn.muted{ background:#3a2233; color:#c98; }
+
+  .stats-row{
+    display:grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+  }
+
+  .stat{
+    background: linear-gradient(160deg, var(--tile-face-2), var(--tile-face));
+    border: 2px solid var(--card-edge);
+    border-radius: 14px;
+    padding: 6px 4px;
+    text-align:center;
+  }
+  .stat .label{ font-size: 10px; text-transform:uppercase; letter-spacing:1px; color: var(--ink-soft); font-weight:700; }
+  .stat .value{ font-size: 19px; font-weight:900; color: var(--ink); }
+  .stat.score .value{ color: var(--gold); }
+  .stat.moves .value{ color:#7de08a; }
+  .stat.best .value{ color: var(--berry); }
+  .moves.low .value{ color:#ff5c5c; animation: pulseWarn 0.9s infinite; }
+  @keyframes pulseWarn{ 0%,100%{ transform:scale(1);} 50%{ transform:scale(1.15);} }
+
+  /* ===================== BOARD ===================== */
+  .board-outer{ flex:1; display:flex; align-items:center; justify-content:center; min-height:0; padding: 2px; }
+
+  .board-wrap{
+    position:relative;
+    width: min(100%, 92vw, 62vh);
+    aspect-ratio: 1/1;
+    background:
+      radial-gradient(circle at 30% 20%, rgba(255,255,255,0.06), transparent 60%),
+      linear-gradient(160deg, #2b1c4e, #1a1230);
+    border-radius: 22px;
+    border: 3px solid var(--card-edge);
+    padding: 8px;
+    box-shadow: inset 0 3px 14px rgba(0,0,0,0.45), var(--shadow);
+    touch-action: none;
+  }
+
+  #board{
+    position:relative;
+    width:100%;
+    height:100%;
+    display:grid;
+    grid-template-columns: repeat(8, 1fr);
+    grid-template-rows: repeat(8, 1fr);
+    gap: 2.2%;
+    touch-action: none;
+  }
+
+  .cell{
+    position:relative;
+    border-radius: 10px;
+    background: linear-gradient(160deg, var(--tile-face-2), var(--tile-face));
+    box-shadow: inset 0 2px 4px rgba(255,255,255,0.06), inset 0 -3px 6px rgba(0,0,0,0.4), 0 0 0 1px rgba(255,255,255,0.03);
+  }
+
+  .fruit{
+    position:absolute;
+    inset: 0;
+    border-radius: 10px;
+    cursor:pointer;
+    transition: transform 0.18s ease, top 0.30s cubic-bezier(.5,-0.2,.5,1.2), left 0.18s ease;
+    will-change: transform, top, left;
+    z-index: 2;
+    touch-action: none;
+  }
+  .fruit svg{
+    position:absolute;
+    top:10%; left:10%;
+    width:80%; height:80%;
+    display:block;
+    filter: drop-shadow(0 3px 4px rgba(0,0,0,0.45));
+    overflow:visible;
+  }
+
+  .fruit.selected{
+    transform: scale(1.2);
+    z-index: 4;
+  }
+  .fruit.selected::after{
+    content:"";
+    position:absolute; inset:-6%;
+    border-radius: 14px;
+    box-shadow: 0 0 0 3px var(--gold), 0 0 14px 4px rgba(255,214,80,0.6);
+    animation: selPulse 0.7s ease-in-out infinite;
+    pointer-events:none;
+  }
+  @keyframes selPulse{ 0%,100%{ opacity:0.6; } 50%{ opacity:1; } }
+
+  .fruit.spawn{ animation: dropIn 0.35s ease-out; }
+  @keyframes dropIn{
+    0%{ transform: translateY(-140%) scale(0.7); opacity:0; }
+    70%{ opacity:1; }
+    100%{ transform: translateY(0) scale(1); opacity:1; }
+  }
+
+  .fruit.crushing{
+    animation: crush 0.34s ease-in forwards;
+    z-index: 3;
+    pointer-events:none;
+  }
+  .fruit.crushing::before{
+    content:"";
+    position:absolute; inset:-15%;
+    border-radius: 50%;
+    box-shadow: 0 0 0 4px var(--gold), 0 0 22px 8px rgba(255,214,80,0.55);
+    animation: glowPop 0.34s ease-out forwards;
+  }
+  @keyframes glowPop{ 0%{ opacity:0.9; transform:scale(0.6);} 100%{ opacity:0; transform:scale(1.6);} }
+  @keyframes crush{
+    0%{ transform: scale(1) rotate(0deg); opacity:1; }
+    30%{ transform: scale(1.3) rotate(-6deg); opacity:1; }
+    100%{ transform: scale(0) rotate(30deg); opacity:0; }
+  }
+
+  .fruit.invalid-shake{ animation: shake 0.35s ease; }
+  @keyframes shake{
+    0%,100%{ transform: translateX(0); }
+    20%{ transform: translateX(-6px); } 40%{ transform: translateX(6px); }
+    60%{ transform: translateX(-4px); } 80%{ transform: translateX(4px); }
+  }
+
+  .particle{
+    position:absolute; border-radius:50%; pointer-events:none; z-index:6;
+    animation: splash 0.6s ease-out forwards;
+  }
+  @keyframes splash{
+    0%{ transform: translate(0,0) scale(1) rotate(0deg); opacity:1; }
+    100%{ transform: translate(var(--dx), var(--dy)) scale(0.15) rotate(180deg); opacity:0; }
+  }
+
+  .card-shake{ animation: cardShake 0.4s ease; }
+  @keyframes cardShake{
+    0%,100%{ transform: translate(0,0); }
+    20%{ transform: translate(-5px,3px); } 40%{ transform: translate(5px,-3px); }
+    60%{ transform: translate(-4px,2px); } 80%{ transform: translate(4px,-2px); }
+  }
+
+  /* ===================== POPUPS: SCORE / VOICE TEXT / COMBO ===================== */
+  .popup-layer{ position:absolute; inset:0; pointer-events:none; z-index:8; overflow:visible; }
+
+  .float-pop{
+    position:absolute; font-weight:900; font-size: 18px;
+    color: var(--gold); text-shadow: 1px 1px 0 rgba(0,0,0,0.5);
+    animation: floatUp 0.9s ease-out forwards; pointer-events:none;
+  }
+  @keyframes floatUp{
+    0%{ transform: translateY(0) scale(0.6); opacity:0; }
+    15%{ opacity:1; transform: translateY(-4px) scale(1.15); }
+    100%{ transform: translateY(-48px) scale(1); opacity:0; }
+  }
+
+  .voice-banner{
+    position:absolute; top: 8%; left:50%;
+    transform: translate(-50%,-50%) scale(0.3);
+    font-size: clamp(22px, 7vw, 32px);
+    font-weight: 900;
+    color: #fff;
+    background: linear-gradient(120deg, var(--berry), var(--sun-dark));
+    padding: 8px 22px;
+    border-radius: 999px;
+    box-shadow: 0 8px 22px rgba(0,0,0,0.45);
+    opacity:0; z-index: 20; white-space:nowrap;
+    animation: comboPop 1s ease forwards;
+  }
+  @keyframes comboPop{
+    0%{ opacity:0; transform: translate(-50%,-50%) scale(0.3) rotate(-6deg); }
+    22%{ opacity:1; transform: translate(-50%,-50%) scale(1.18) rotate(2deg); }
+    45%{ transform: translate(-50%,-50%) scale(1) rotate(0deg); }
+    82%{ opacity:1; }
+    100%{ opacity:0; transform: translate(-50%,-50%) scale(1) translateY(-14px); }
+  }
+
+  /* ===================== OVERLAYS (pause / settings / gameover) ===================== */
+  .overlay{
+    position:fixed; inset:0;
+    background: rgba(15,8,30,0.78);
+    backdrop-filter: blur(4px);
+    display:flex; align-items:center; justify-content:center;
+    z-index: 50; opacity:0; pointer-events:none;
+    transition: opacity 0.25s ease;
+    padding: 16px;
+  }
+  .overlay.show{ opacity:1; pointer-events:auto; }
+
+  .overlay-card{
+    background: linear-gradient(160deg, var(--card), #1a1230);
+    border: 2px solid var(--card-edge);
+    border-radius: 24px;
+    padding: 26px 24px;
+    text-align:center;
+    width: 100%;
+    max-width: 320px;
+    box-shadow: 0 20px 50px rgba(0,0,0,0.5);
+    transform: scale(0.85) translateY(10px);
+    transition: transform 0.3s ease;
+    max-height: 88vh;
+    overflow-y:auto;
+  }
+  .overlay.show .overlay-card{ transform: scale(1) translateY(0); }
+
+  .overlay-card h2{ margin: 0 0 14px; color: var(--gold); font-size: 24px; }
+  .overlay-card p{ margin: 4px 0; color: var(--ink-soft); font-size: 14px; }
+
+  .final-score{
+    font-size: 40px; font-weight: 900; color: var(--gold);
+    margin: 8px 0 2px; text-shadow: 1px 1px 0 var(--berry-dark);
+  }
+  .new-best{
+    display:inline-block; margin-top: 8px; background: var(--berry);
+    color:#fff; padding: 4px 14px; border-radius: 999px; font-size: 12px; font-weight:800; letter-spacing: 0.5px;
+  }
+
+  .overlay-btn-col{ display:flex; flex-direction:column; gap: 10px; margin-top: 14px; }
+
+  /* settings rows */
+  .settings-row{
+    display:flex; align-items:center; justify-content:space-between;
+    padding: 10px 4px; border-bottom: 1px solid rgba(255,255,255,0.08);
+    text-align:left; gap:10px;
+  }
+  .settings-row:last-of-type{ border-bottom:none; }
+  .settings-row .s-label{ font-size:14px; font-weight:700; color: var(--ink); display:flex; align-items:center; gap:8px; }
+
+  .toggle{
+    width: 46px; height: 26px; border-radius:999px; position:relative;
+    background:#3a2b5c; border:2px solid var(--card-edge); cursor:pointer; flex:none;
+    transition: background 0.2s ease;
+  }
+  .toggle.on{ background: var(--leaf); }
+  .toggle .knob{
+    position:absolute; top:2px; left:2px; width:18px; height:18px; border-radius:50%;
+    background:#fff; transition: left 0.2s ease; box-shadow:0 1px 3px rgba(0,0,0,0.4);
+  }
+  .toggle.on .knob{ left: 22px; }
+
+  input[type=range]{ width: 130px; accent-color: var(--sun-dark); }
+
+  /* ===================== FOOTER / MISC ===================== */
+  footer{ text-align:center; font-size: 10px; color: rgba(255,255,255,0.45); padding-top:4px; }
+
+  @media (max-width: 380px){
+    .logo-title{ font-size: 32px; }
+    .stat .value{ font-size: 16px; }
+    .hud-title{ font-size: 13px; }
+  }
+  @media (min-width: 700px){
+    .app{ max-width: 520px; }
+  }
+
+  @media (prefers-reduced-motion: reduce), body.no-anim{
+    *{ animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+  }
+</style>
+</head>
+<body>
+
+<div class="ambient" id="ambient"></div>
+
+<div class="app">
+
+  <!-- ===================== START SCREEN ===================== -->
+  <div class="screen active" id="startScreen">
+    <div class="logo-wrap">
+      <div class="logo-fruits">🍓🍎🍊🍇</div>
+      <div class="logo-title">FRUIT MATCH</div>
+      <div class="logo-sub">Fruit Land Adventure</div>
+    </div>
+    <div class="start-best">🏆 Best Score: <span id="startBest">0</span></div>
+    <div class="menu-buttons">
+      <button class="btn btn-primary pulse" id="startBtn">▶️ START GAME</button>
+      <button class="btn btn-secondary" id="startSoundBtn">🔊 SOUND: ON</button>
+      <button class="btn btn-secondary" id="startSettingsBtn">⚙️ SETTINGS</button>
+    </div>
+  </div>
+
+  <!-- ===================== GAME SCREEN ===================== -->
+  <div class="screen" id="gameScreen">
+    <div class="hud" id="hud">
+      <div class="hud-top">
+        <div class="hud-title">🍓 FRUIT MATCH 🍎</div>
+        <div class="hud-icon-btns">
+          <button class="icon-btn" id="soundBtn" title="Toggle sound">🔊</button>
+          <button class="icon-btn" id="settingsBtn" title="Settings">⚙️</button>
+          <button class="icon-btn" id="pauseBtn" title="Pause">⏸️</button>
+        </div>
+      </div>
+      <div class="stats-row">
+        <div class="stat score"><div class="label">Score</div><div class="value" id="scoreVal">0</div></div>
+        <div class="stat moves" id="movesStat"><div class="label">Moves</div><div class="value" id="movesVal">30</div></div>
+        <div class="stat best"><div class="label">Best</div><div class="value" id="bestVal">0</div></div>
+      </div>
+    </div>
+
+    <div class="board-outer">
+      <div class="board-wrap" id="boardWrap">
+        <div id="board"></div>
+        <div class="popup-layer" id="popupLayer"></div>
+      </div>
+    </div>
+
+    <footer>Swipe or tap fruits &middot; match 3+ &middot; chain combos for bonus points</footer>
+  </div>
+
+</div>
+
+<!-- ===================== PAUSE OVERLAY ===================== -->
+<div class="overlay" id="pauseOverlay">
+  <div class="overlay-card">
+    <h2>⏸️ GAME PAUSED</h2>
+    <div class="overlay-btn-col">
+      <button class="btn btn-green" id="resumeBtn">▶️ Resume</button>
+      <button class="btn btn-secondary" id="pauseRestartBtn">🔄 Restart</button>
+      <button class="btn btn-secondary" id="pauseSettingsBtn">⚙️ Settings</button>
+      <button class="btn btn-pink" id="mainMenuBtn">🏠 Main Menu</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===================== SETTINGS OVERLAY ===================== -->
+<div class="overlay" id="settingsOverlay">
+  <div class="overlay-card">
+    <h2>⚙️ SETTINGS</h2>
+
+    <div class="settings-row">
+      <span class="s-label">🔊 Sound</span>
+      <div class="toggle" id="toggleSound"><div class="knob"></div></div>
+    </div>
+    <div class="settings-row">
+      <span class="s-label">🎵 Music</span>
+      <div class="toggle" id="toggleMusic"><div class="knob"></div></div>
+    </div>
+    <div class="settings-row">
+      <span class="s-label">🎚️ Volume</span>
+      <input type="range" id="volumeSlider" min="0" max="100" value="70">
+    </div>
+    <div class="settings-row">
+      <span class="s-label">🗣️ Voice</span>
+      <div class="toggle" id="toggleVoice"><div class="knob"></div></div>
+    </div>
+    <div class="settings-row">
+      <span class="s-label">📳 Vibration</span>
+      <div class="toggle" id="toggleVibration"><div class="knob"></div></div>
+    </div>
+    <div class="settings-row">
+      <span class="s-label">✨ Animations</span>
+      <div class="toggle" id="toggleAnimations"><div class="knob"></div></div>
+    </div>
+
+    <div class="overlay-btn-col">
+      <button class="btn btn-green" id="closeSettingsBtn">❌ Close</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===================== GAME OVER OVERLAY ===================== -->
+<div class="overlay" id="gameOverOverlay">
+  <div class="overlay-card">
+    <h2>Game Over!</h2>
+    <p>You ran out of moves.</p>
+    <div class="final-score" id="finalScoreVal">0</div>
+    <p>Best Score: <strong id="finalBestVal">0</strong></p>
+    <div id="newBestBadge" style="display:none;" class="new-best">🎉 New Best!</div>
+    <div class="overlay-btn-col">
+      <button class="btn btn-green" id="restartBtn">🔄 Play Again</button>
+      <button class="btn btn-secondary" id="gameOverMenuBtn">🏠 Main Menu</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  /* ============================================================
+     SAFE STORAGE (localStorage with in-memory fallback)
+     Some sandboxed preview environments block localStorage; this
+     wrapper tries it first (works normally when the file is saved
+     and opened directly in a browser) and silently falls back to
+     an in-memory object if it throws, so the game never crashes.
+  ============================================================ */
+  const memoryStore = {};
+  const safeStorage = {
+    get(key, fallback){
+      try{
+        const raw = localStorage.getItem(key);
+        if(raw !== null) return JSON.parse(raw);
+      }catch(e){ /* blocked - fall through to memory */ }
+      return (key in memoryStore) ? memoryStore[key] : fallback;
+    },
+    set(key, val){
+      memoryStore[key] = val;
+      try{ localStorage.setItem(key, JSON.stringify(val)); }catch(e){ /* ignore */ }
+    }
+  };
+
+  /* ============================================================
+     CONFIG
+  ============================================================ */
+  const GRID_SIZE = 8;
+  const START_MOVES = 30;
+  const FRUIT_KEYS = ["apple","strawberry","banana","orange","grapes","watermelon"];
+  const FRUIT_COLORS = {
+    apple:"#ff4b4b", strawberry:"#ff5b8a", banana:"#ffd23f",
+    orange:"#ff9f1c", grapes:"#9b5de5", watermelon:"#ff5c7a"
+  };
+
+  /* ============================================================
+     REALISTIC-ISH 3D FRUIT SVGS (self-contained, gradients only)
+  ============================================================ */
+  const FRUIT_SVGS = {
+    apple: `
+      <svg viewBox="0 0 100 100">
+        <defs>
+          <radialGradient id="appleGrad" cx="35%" cy="30%" r="75%">
+            <stop offset="0%" stop-color="#ffb3b3"/>
+            <stop offset="35%" stop-color="#ff5252"/>
+            <stop offset="80%" stop-color="#c81e1e"/>
+            <stop offset="100%" stop-color="#8f0f0f"/>
+          </radialGradient>
+        </defs>
+        <ellipse cx="50" cy="58" rx="34" ry="32" fill="url(#appleGrad)"/>
+        <path d="M50 58 C20 58 22 92 45 94 C50 95 50 90 50 88 C50 90 50 95 55 94 C78 92 80 58 50 58 Z" fill="url(#appleGrad)"/>
+        <path d="M48 30 Q50 18 46 10" stroke="#7a4a20" stroke-width="4" fill="none" stroke-linecap="round"/>
+        <path d="M50 16 Q62 8 70 18 Q60 22 50 16 Z" fill="#3fae5a"/>
+        <ellipse cx="36" cy="42" rx="9" ry="13" fill="#fff" opacity="0.35"/>
+      </svg>`,
+    strawberry: `
+      <svg viewBox="0 0 100 100">
+        <defs>
+          <radialGradient id="strawGrad" cx="38%" cy="28%" r="80%">
+            <stop offset="0%" stop-color="#ff9bb8"/>
+            <stop offset="40%" stop-color="#ff3d68"/>
+            <stop offset="100%" stop-color="#b8123f"/>
+          </radialGradient>
+        </defs>
+        <path d="M50 92 C20 70 15 40 50 28 C85 40 80 70 50 92 Z" fill="url(#strawGrad)"/>
+        <g fill="#ffe08a">
+          <ellipse cx="38" cy="45" rx="2.4" ry="3.6" transform="rotate(-20 38 45)"/>
+          <ellipse cx="52" cy="42" rx="2.4" ry="3.6" transform="rotate(5 52 42)"/>
+          <ellipse cx="64" cy="48" rx="2.4" ry="3.6" transform="rotate(20 64 48)"/>
+          <ellipse cx="42" cy="60" rx="2.4" ry="3.6" transform="rotate(-10 42 60)"/>
+          <ellipse cx="58" cy="62" rx="2.4" ry="3.6" transform="rotate(15 58 62)"/>
+          <ellipse cx="50" cy="76" rx="2.4" ry="3.6" transform="rotate(0 50 76)"/>
+        </g>
+        <path d="M50 30 L36 14 L46 20 L50 8 L54 20 L64 14 L50 30 Z" fill="#3fae5a"/>
+        <ellipse cx="38" cy="40" rx="10" ry="14" fill="#fff" opacity="0.28"/>
+      </svg>`,
+    banana: `
+      <svg viewBox="0 0 100 100">
+        <defs>
+          <linearGradient id="bananaGrad" x1="10%" y1="10%" x2="90%" y2="90%">
+            <stop offset="0%" stop-color="#fff4b0"/>
+            <stop offset="45%" stop-color="#ffd23f"/>
+            <stop offset="100%" stop-color="#e5a300"/>
+          </linearGradient>
+        </defs>
+        <path d="M22 70 C18 42 34 18 62 14 C68 13 70 20 65 22 C44 26 32 46 36 68 C38 80 30 84 22 70 Z" fill="url(#bananaGrad)"/>
+        <path d="M62 14 C66 12 70 10 72 14 C74 18 70 20 65 22 Z" fill="#7a5a1a"/>
+        <path d="M28 66 C24 44 38 24 60 18" stroke="#c98a00" stroke-width="2.5" fill="none" opacity="0.55" stroke-linecap="round"/>
+        <ellipse cx="34" cy="34" rx="6" ry="14" fill="#fff" opacity="0.3" transform="rotate(-25 34 34)"/>
+      </svg>`,
+    orange: `
+      <svg viewBox="0 0 100 100">
+        <defs>
+          <radialGradient id="orangeGrad" cx="35%" cy="28%" r="78%">
+            <stop offset="0%" stop-color="#ffd08a"/>
+            <stop offset="40%" stop-color="#ff9f1c"/>
+            <stop offset="100%" stop-color="#c96a00"/>
+          </radialGradient>
+        </defs>
+        <circle cx="50" cy="54" r="34" fill="url(#orangeGrad)"/>
+        <g fill="#c96a00" opacity="0.35">
+          <circle cx="40" cy="42" r="1.6"/><circle cx="58" cy="38" r="1.6"/>
+          <circle cx="66" cy="55" r="1.6"/><circle cx="46" cy="64" r="1.6"/>
+          <circle cx="60" cy="68" r="1.6"/><circle cx="34" cy="58" r="1.6"/>
+        </g>
+        <path d="M48 20 Q50 12 46 6 Q56 8 56 18 Z" fill="#3fae5a"/>
+        <ellipse cx="37" cy="38" rx="9" ry="12" fill="#fff" opacity="0.3"/>
+      </svg>`,
+    grapes: `
+      <svg viewBox="0 0 100 100">
+        <defs>
+          <radialGradient id="grapeGrad" cx="35%" cy="28%" r="80%">
+            <stop offset="0%" stop-color="#d9b3ff"/>
+            <stop offset="45%" stop-color="#9b5de5"/>
+            <stop offset="100%" stop-color="#5a1fa3"/>
+          </radialGradient>
+        </defs>
+        <path d="M50 14 Q58 6 66 14" stroke="#3fae5a" stroke-width="4" fill="none" stroke-linecap="round"/>
+        <g fill="url(#grapeGrad)">
+          <circle cx="50" cy="30" r="11"/>
+          <circle cx="36" cy="42" r="11"/>
+          <circle cx="64" cy="42" r="11"/>
+          <circle cx="43" cy="58" r="11"/>
+          <circle cx="57" cy="58" r="11"/>
+          <circle cx="50" cy="76" r="11"/>
+        </g>
+        <ellipse cx="45" cy="24" rx="3" ry="4" fill="#fff" opacity="0.4"/>
+        <ellipse cx="31" cy="36" rx="3" ry="4" fill="#fff" opacity="0.4"/>
+      </svg>`,
+    watermelon: `
+      <svg viewBox="0 0 100 100">
+        <defs>
+          <radialGradient id="wmGrad" cx="38%" cy="30%" r="80%">
+            <stop offset="0%" stop-color="#ff8fa3"/>
+            <stop offset="55%" stop-color="#ff4d6d"/>
+            <stop offset="100%" stop-color="#c9203f"/>
+          </radialGradient>
+        </defs>
+        <circle cx="50" cy="54" r="34" fill="#eafff0"/>
+        <circle cx="50" cy="54" r="30" fill="url(#wmGrad)"/>
+        <path d="M50 24 A30 30 0 0 1 50 84 A30 30 0 0 1 50 24 Z" fill="none"/>
+        <path d="M20 54 A30 30 0 0 1 50 24" stroke="#3fae5a" stroke-width="6" fill="none" opacity="0" />
+        <path d="M50 24 A30 30 0 0 0 20 54" fill="none"/>
+        <circle cx="50" cy="54" r="34" fill="none" stroke="#2c8a45" stroke-width="4"/>
+        <g fill="#3a2145">
+          <ellipse cx="42" cy="44" rx="2" ry="3.4" transform="rotate(-20 42 44)"/>
+          <ellipse cx="58" cy="46" rx="2" ry="3.4" transform="rotate(15 58 46)"/>
+          <ellipse cx="50" cy="60" rx="2" ry="3.4"/>
+          <ellipse cx="38" cy="64" rx="2" ry="3.4" transform="rotate(-10 38 64)"/>
+          <ellipse cx="62" cy="64" rx="2" ry="3.4" transform="rotate(10 62 64)"/>
+        </g>
+        <ellipse cx="38" cy="38" rx="9" ry="11" fill="#fff" opacity="0.25"/>
+      </svg>`
+  };
+
+  /* ============================================================
+     SETTINGS
+  ============================================================ */
+  const DEFAULT_SETTINGS = { sound:true, music:true, volume:70, voice:true, vibration:true, animations:true };
+  let settings = Object.assign({}, DEFAULT_SETTINGS, safeStorage.get('fruitMatchSettings', {}));
+  let best = safeStorage.get('fruitMatchBest', 0);
+
+  function saveSettings(){ safeStorage.set('fruitMatchSettings', settings); }
+
+  /* ============================================================
+     STATE
+  ============================================================ */
+  let board = [];
+  let cellEls = [];
+  let score = 0;
+  let moves = START_MOVES;
+  let selected = null;
+  let busy = false;
+  let paused = false;
+  let userInteracted = false;
+
+  /* ============================================================
+     DOM REFS
+  ============================================================ */
+  const screens = {
+    start: document.getElementById('startScreen'),
+    game: document.getElementById('gameScreen')
+  };
+  const appCard = document.querySelector('.app');
+  const boardEl = document.getElementById('board');
+  const boardWrap = document.getElementById('boardWrap');
+  const scoreEl = document.getElementById('scoreVal');
+  const movesEl = document.getElementById('movesVal');
+  const movesStatEl = document.getElementById('movesStat');
+  const bestEl = document.getElementById('bestVal');
+  const startBestEl = document.getElementById('startBest');
+  const popupLayer = document.getElementById('popupLayer');
+
+  const gameOverOverlay = document.getElementById('gameOverOverlay');
+  const finalScoreEl = document.getElementById('finalScoreVal');
+  const finalBestEl = document.getElementById('finalBestVal');
+  const newBestBadge = document.getElementById('newBestBadge');
+
+  const pauseOverlay = document.getElementById('pauseOverlay');
+  const settingsOverlay = document.getElementById('settingsOverlay');
+
+  const soundBtn = document.getElementById('soundBtn');
+  const startSoundBtn = document.getElementById('startSoundBtn');
+
+  /* ============================================================
+     AMBIENT DECORATION (fruit land: drifting fruit, sparkles, clouds)
+  ============================================================ */
+  function buildAmbient(){
+    const ambient = document.getElementById('ambient');
+    const chosen = ["🍎","🍓","🍌","🍊","🍇","🍉","🍃"];
+    for(let i=0;i<8;i++){
+      const s = document.createElement('span');
+      s.className = 'fruit-drift';
+      s.textContent = chosen[i % chosen.length];
+      s.style.left = (Math.random()*100)+'vw';
+      s.style.animationDuration = (16 + Math.random()*14)+'s';
+      s.style.animationDelay = (-Math.random()*20)+'s';
+      s.style.fontSize = (20 + Math.random()*26)+'px';
+      ambient.appendChild(s);
+    }
+    for(let i=0;i<14;i++){
+      const s = document.createElement('span');
+      s.className = 'sparkle';
+      s.style.left = (Math.random()*100)+'vw';
+      s.style.top = (Math.random()*100)+'vh';
+      s.style.animationDuration = (2 + Math.random()*3)+'s';
+      s.style.animationDelay = (-Math.random()*4)+'s';
+      ambient.appendChild(s);
+    }
+    for(let i=0;i<3;i++){
+      const c = document.createElement('div');
+      c.className = 'cloud';
+      const size = 120 + Math.random()*140;
+      c.style.width = size+'px'; c.style.height=(size*0.5)+'px';
+      c.style.top = (Math.random()*60)+'vh';
+      c.style.animationDuration = (40 + Math.random()*30)+'s';
+      c.style.animationDelay = (-Math.random()*40)+'s';
+      ambient.appendChild(c);
+    }
+  }
+
+  /* ============================================================
+     WEB AUDIO (mobile-safe: created/resumed on first interaction)
+  ============================================================ */
+  let audioCtx = null;
+  let masterGain = null;
+  let musicGain = null;
+
+  function ensureAudio(){
+    if(!audioCtx){
+      try{
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        masterGain = audioCtx.createGain();
+        masterGain.gain.value = settings.volume/100;
+        masterGain.connect(audioCtx.destination);
+        musicGain = audioCtx.createGain();
+        musicGain.gain.value = 0.22; // music sits quietly under sound effects
+        musicGain.connect(masterGain);
+      }catch(e){ audioCtx = null; }
+    }
+    if(audioCtx && audioCtx.state === 'suspended'){
+      audioCtx.resume().catch(()=>{});
+    }
+  }
+
+  function unlockOnFirstInteraction(){
+    if(userInteracted) return;
+    userInteracted = true;
+    ensureAudio();
+    // iOS/Android sometimes needs a silent buffer played to fully unlock
+    if(audioCtx){
+      try{
+        const osc = audioCtx.createOscillator();
+        const g = audioCtx.createGain();
+        g.gain.value = 0.0001;
+        osc.connect(g).connect(audioCtx.destination);
+        osc.start(); osc.stop(audioCtx.currentTime + 0.02);
+      }catch(e){}
+    }
+  }
+  document.addEventListener('touchstart', unlockOnFirstInteraction, {once:true, passive:true});
+  document.addEventListener('mousedown', unlockOnFirstInteraction, {once:true});
+
+  // Warmer tone generator: a lowpass-filtered main oscillator plus a quiet
+  // octave-up harmonic layer, so effects sound rounder than a flat beep.
+  function beep(freq, duration, type, gainVal, delay){
+    if(!settings.sound || !audioCtx || !masterGain) return;
+    try{
+      const startAt = audioCtx.currentTime + (delay||0);
+      const g0 = gainVal||0.15;
+
+      const osc = audioCtx.createOscillator();
+      osc.type = type || 'sine';
+      osc.frequency.value = freq;
+      const filter = audioCtx.createBiquadFilter();
+      filter.type = 'lowpass';
+      filter.frequency.value = Math.min(freq*5.5, 7000);
+      filter.Q.value = 0.7;
+      const gain = audioCtx.createGain();
+      gain.gain.setValueAtTime(0, startAt);
+      gain.gain.linearRampToValueAtTime(g0, startAt + 0.012);
+      gain.gain.exponentialRampToValueAtTime(0.001, startAt + duration);
+      osc.connect(filter).connect(gain).connect(masterGain);
+      osc.start(startAt);
+      osc.stop(startAt + duration + 0.03);
+
+      const osc2 = audioCtx.createOscillator();
+      osc2.type = 'sine';
+      osc2.frequency.value = freq*2.005; // slight detune for shimmer
+      const gain2 = audioCtx.createGain();
+      gain2.gain.setValueAtTime(0, startAt);
+      gain2.gain.linearRampToValueAtTime(g0*0.22, startAt + 0.012);
+      gain2.gain.exponentialRampToValueAtTime(0.001, startAt + duration*0.75);
+      osc2.connect(gain2).connect(masterGain);
+      osc2.start(startAt);
+      osc2.stop(startAt + duration*0.75 + 0.03);
+    }catch(e){}
+  }
+
+  // Generated "juicy pop / crunch" sound using filtered noise, so crushed
+  // fruit sound satisfying rather than a plain tone. Buffer is built once
+  // and reused (avoids allocating a new buffer per crush for performance).
+  let noiseBuffer = null;
+  function getNoiseBuffer(){
+    if(!audioCtx) return null;
+    if(!noiseBuffer){
+      const len = Math.floor(audioCtx.sampleRate * 0.25);
+      noiseBuffer = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
+      const data = noiseBuffer.getChannelData(0);
+      for(let i=0;i<len;i++) data[i] = (Math.random()*2 - 1) * (1 - i/len); // fade tail
+    }
+    return noiseBuffer;
+  }
+  function sfxPop(pitch, gainVal, delay){
+    if(!settings.sound || !audioCtx || !masterGain) return;
+    try{
+      const buf = getNoiseBuffer();
+      if(!buf) return;
+      const src = audioCtx.createBufferSource();
+      src.buffer = buf;
+      src.playbackRate.value = pitch || 1;
+      const filter = audioCtx.createBiquadFilter();
+      filter.type = 'bandpass';
+      filter.frequency.value = 900 * (pitch||1);
+      filter.Q.value = 0.9;
+      const gain = audioCtx.createGain();
+      const startAt = audioCtx.currentTime + (delay||0);
+      gain.gain.setValueAtTime(0, startAt);
+      gain.gain.linearRampToValueAtTime(gainVal||0.22, startAt + 0.004);
+      gain.gain.exponentialRampToValueAtTime(0.001, startAt + 0.13);
+      src.connect(filter).connect(gain).connect(masterGain);
+      src.start(startAt);
+      src.stop(startAt + 0.16);
+    }catch(e){}
+  }
+
+  function sfxSelect(){ beep(520, 0.07, 'sine', 0.1); }
+  function sfxSwap(){ beep(420, 0.1, 'triangle', 0.12); }
+  function sfxInvalid(){ beep(160, 0.15, 'sawtooth', 0.1); }
+  function sfxSmallMatch(){ beep(560, 0.13, 'sine', 0.16); beep(840, 0.1, 'sine', 0.08, 0.03); }
+  function sfxBigMatch(){ beep(660, 0.15, 'sine', 0.18); beep(990, 0.13, 'sine', 0.1, 0.03); beep(1320,0.12,'sine',0.08,0.06); }
+  function sfxCrush(comboIndex, delay){
+    // one juicy pop per crushed fruit
+    const pitch = 1 + Math.min(comboIndex, 4)*0.12;
+    sfxPop(pitch, 0.24, delay||0);
+  }
+  function sfxCombo(){ [0,1,2].forEach((i)=> beep(600 + i*160, 0.14, 'square', 0.12, i*0.08)); }
+  function sfxButton(){ beep(340, 0.06, 'square', 0.08); }
+  function sfxStart(){ [440,550,660,880].forEach((f,i)=> beep(f,0.16,'sine',0.13,i*0.09)); }
+  function sfxGameOver(){ [440,370,300,220].forEach((f,i)=> beep(f, 0.28, 'triangle', 0.13, i*0.14)); }
+
+  function applyVolume(){
+    if(masterGain) masterGain.gain.value = settings.volume/100;
+  }
+
+  /* ============================================================
+     BACKGROUND MUSIC — a small procedurally-generated loop so the
+     game has continuous ambient sound, not just one-off effects.
+     Runs on its own quiet gain bus under masterGain and is scheduled
+     note-by-note with setTimeout (cheap, no audio files needed).
+  ============================================================ */
+  let musicPlaying = false;
+  let musicTimerId = null;
+  let musicStep = 0;
+  // a gentle, slightly playful major-pentatonic loop
+  const MUSIC_MELODY = [
+    523.25, 659.25, 784.00, 659.25, 587.33, 698.46, 880.00, 698.46,
+    523.25, 587.33, 698.46, 587.33, 494.00, 587.33, 740.00, 587.33
+  ];
+  const MUSIC_STEP_MS = 300;
+
+  function playMusicNote(freq){
+    if(!audioCtx || !musicGain) return;
+    try{
+      const t = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator();
+      osc.type = 'sine';
+      osc.frequency.value = freq;
+      const osc2 = audioCtx.createOscillator();
+      osc2.type = 'triangle';
+      osc2.frequency.value = freq/2; // soft bass undertone
+      const g = audioCtx.createGain();
+      g.gain.setValueAtTime(0, t);
+      g.gain.linearRampToValueAtTime(0.5, t + 0.04);
+      g.gain.exponentialRampToValueAtTime(0.001, t + 0.42);
+      osc.connect(g); osc2.connect(g); g.connect(musicGain);
+      osc.start(t); osc2.start(t);
+      osc.stop(t + 0.45); osc2.stop(t + 0.45);
+    }catch(e){}
+  }
+
+  function musicTick(){
+    if(!musicPlaying) return;
+    playMusicNote(MUSIC_MELODY[musicStep % MUSIC_MELODY.length]);
+    musicStep++;
+    musicTimerId = setTimeout(musicTick, MUSIC_STEP_MS);
+  }
+
+  function startMusic(){
+    if(musicPlaying || !settings.music || !settings.sound || !userInteracted) return;
+    ensureAudio();
+    if(!audioCtx) return;
+    musicPlaying = true;
+    musicTick();
+  }
+
+  function stopMusic(){
+    musicPlaying = false;
+    if(musicTimerId){ clearTimeout(musicTimerId); musicTimerId = null; }
+  }
+
+
+  /* ============================================================
+     SPEECH SYNTHESIS (voice announcements)
+  ============================================================ */
+  const VOICE_PHRASES = {
+    small: ["Good!","Nice!","Great!"],
+    big: ["Amazing!","Fantastic!"],
+    huge: ["Awesome!","Incredible!"],
+    combo2: ["Combo!","Super Combo!"],
+    combo3: ["Super Combo!","Amazing Combo!"],
+    comboBig: ["INCREDIBLE!","UNSTOPPABLE!"]
+  };
+  let lastVoiceAt = 0;
+  function speak(text){
+    if(!settings.voice || !userInteracted) return;
+    if(!('speechSynthesis' in window)) return;
+    const now = Date.now();
+    if(now - lastVoiceAt < 500) return; // avoid overlap/spam
+    lastVoiceAt = now;
+    try{
+      window.speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(text);
+      u.rate = 1.05;
+      u.pitch = 1.15;
+      u.volume = Math.min(1, settings.volume/100 + 0.2);
+      window.speechSynthesis.speak(u);
+    }catch(e){}
+  }
+  function pick(arr){ return arr[Math.floor(Math.random()*arr.length)]; }
+
+  /* ============================================================
+     VIBRATION
+  ============================================================ */
+  function vibrate(pattern){
+    if(!settings.vibration) return;
+    if(navigator.vibrate){
+      try{ navigator.vibrate(pattern); }catch(e){}
+    }
+  }
+
+  /* ============================================================
+     SCREEN MANAGEMENT
+  ============================================================ */
+  function showScreen(name){
+    Object.values(screens).forEach(s=> s.classList.remove('active'));
+    screens[name].classList.add('active');
+  }
+
+  /* ============================================================
+     BOARD CREATION
+  ============================================================ */
+  function randomFruit(){ return FRUIT_KEYS[Math.floor(Math.random()*FRUIT_KEYS.length)]; }
+
+  function createBoard(){
+    const b = [];
+    for(let r=0;r<GRID_SIZE;r++){
+      const row = [];
+      for(let c=0;c<GRID_SIZE;c++){
+        let choice;
+        do{
+          choice = randomFruit();
+        } while(
+          (c>=2 && row[c-1]===choice && row[c-2]===choice) ||
+          (r>=2 && b[r-1][c]===choice && b[r-2][c]===choice)
+        );
+        row.push(choice);
+      }
+      b.push(row);
+    }
+    return b;
+  }
+
+  /* ============================================================
+     RENDERING
+  ============================================================ */
+  function buildCellsDOM(){
+    boardEl.innerHTML = '';
+    cellEls = [];
+    for(let r=0;r<GRID_SIZE;r++){
+      for(let c=0;c<GRID_SIZE;c++){
+        const cell = document.createElement('div');
+        cell.className = 'cell';
+        boardEl.appendChild(cell);
+      }
+    }
+    for(let r=0;r<GRID_SIZE;r++){
+      const rowEls = [];
+      for(let c=0;c<GRID_SIZE;c++){
+        const f = makeFruitEl(r,c,board[r][c]);
+        boardEl.appendChild(f);
+        rowEls.push(f);
+      }
+      cellEls.push(rowEls);
+    }
+  }
+
+  function makeFruitEl(r,c,key){
+    const f = document.createElement('div');
+    f.className = 'fruit';
+    f.innerHTML = FRUIT_SVGS[key];
+    positionFruit(f, r, c);
+    f.dataset.row = r;
+    f.dataset.col = c;
+    f.dataset.fruit = key;
+    attachInputHandlers(f);
+    return f;
+  }
+
+  function positionFruit(el, r, c){
+    const pct = 100/GRID_SIZE;
+    el.style.top = (r*pct) + '%';
+    el.style.left = (c*pct) + '%';
+    el.style.width = pct + '%';
+    el.style.height = pct + '%';
+  }
+
+  /* ============================================================
+     INPUT: TAP + SWIPE (touch) AND CLICK (mouse)
+  ============================================================ */
+  const SWIPE_THRESHOLD = 18; // px
+
+  function attachInputHandlers(el){
+    // Mouse
+    el.addEventListener('click', (e)=>{
+      handleSelect(parseInt(el.dataset.row), parseInt(el.dataset.col));
+    });
+
+    // Touch: track start point, decide tap vs swipe on end
+    let touchStartX=0, touchStartY=0, touchMoved=false, swiped=false;
+
+    el.addEventListener('touchstart', (e)=>{
+      if(paused) return;
+      unlockOnFirstInteraction();
+      const t = e.touches[0];
+      touchStartX = t.clientX; touchStartY = t.clientY;
+      touchMoved = false; swiped = false;
+    }, {passive:true});
+
+    el.addEventListener('touchmove', (e)=>{
+      if(paused) return;
+      const t = e.touches[0];
+      const dx = t.clientX - touchStartX;
+      const dy = t.clientY - touchStartY;
+      if(Math.abs(dx) > 6 || Math.abs(dy) > 6){
+        touchMoved = true;
+        e.preventDefault(); // stop page scroll while dragging on the board
+      }
+      if(!swiped && (Math.abs(dx) > SWIPE_THRESHOLD || Math.abs(dy) > SWIPE_THRESHOLD)){
+        swiped = true;
+        const r = parseInt(el.dataset.row), c = parseInt(el.dataset.col);
+        let targetR = r, targetC = c;
+        if(Math.abs(dx) > Math.abs(dy)){
+          targetC = c + (dx > 0 ? 1 : -1);
+        } else {
+          targetR = r + (dy > 0 ? 1 : -1);
+        }
+        trySwipeSwap(r, c, targetR, targetC);
+      }
+    }, {passive:false});
+
+    el.addEventListener('touchend', (e)=>{
+      if(paused) return;
+      if(!touchMoved && !swiped){
+        // treat as a tap
+        handleSelect(parseInt(el.dataset.row), parseInt(el.dataset.col));
+      }
+    }, {passive:true});
+  }
+
+  function trySwipeSwap(r,c,targetR,targetC){
+    if(busy || paused || moves<=0) return;
+    if(targetR<0||targetR>=GRID_SIZE||targetC<0||targetC>=GRID_SIZE) return;
+    // clear any tap-selection in progress
+    if(selected){
+      const prevEl = cellEls[selected.row][selected.col];
+      if(prevEl) prevEl.classList.remove('selected');
+      selected = null;
+    }
+    attemptSwap({row:r,col:c},{row:targetR,col:targetC});
+  }
+
+  function handleSelect(r,c){
+    if(busy || paused || moves<=0) return;
+    sfxSelect();
+
+    if(!selected){
+      selected = {row:r, col:c};
+      cellEls[r][c].classList.add('selected');
+      return;
+    }
+    if(selected.row===r && selected.col===c){
+      cellEls[r][c].classList.remove('selected');
+      selected = null;
+      return;
+    }
+    const isAdjacent = (Math.abs(selected.row-r) + Math.abs(selected.col-c)) === 1;
+    if(!isAdjacent){
+      cellEls[selected.row][selected.col].classList.remove('selected');
+      selected = {row:r, col:c};
+      cellEls[r][c].classList.add('selected');
+      return;
+    }
+    const from = selected;
+    const to = {row:r, col:c};
+    cellEls[from.row][from.col].classList.remove('selected');
+    selected = null;
+    attemptSwap(from, to);
+  }
+
+  /* ============================================================
+     SWAPPING
+  ============================================================ */
+  function swapData(a, b){
+    const tmp = board[a.row][a.col];
+    board[a.row][a.col] = board[b.row][b.col];
+    board[b.row][b.col] = tmp;
+  }
+
+  function swapVisual(a, b, callback){
+    const elA = cellEls[a.row][a.col];
+    const elB = cellEls[b.row][b.col];
+    positionFruit(elA, b.row, b.col);
+    positionFruit(elB, a.row, a.col);
+    cellEls[a.row][a.col] = elB;
+    cellEls[b.row][b.col] = elA;
+    elA.dataset.row = b.row; elA.dataset.col = b.col;
+    elB.dataset.row = a.row; elB.dataset.col = a.col;
+    setTimeout(callback, 190);
+  }
+
+  function attemptSwap(a, b){
+    busy = true;
+    sfxSwap();
+    swapData(a,b);
+    swapVisual(a,b, ()=>{
+      const matches = findAllMatches();
+      if(matches.size===0){
+        swapData(a,b);
+        swapVisual(b,a, ()=>{
+          cellEls[a.row][a.col].classList.add('invalid-shake');
+          cellEls[b.row][b.col].classList.add('invalid-shake');
+          sfxInvalid();
+          setTimeout(()=>{
+            cellEls[a.row][a.col].classList.remove('invalid-shake');
+            cellEls[b.row][b.col].classList.remove('invalid-shake');
+            busy = false;
+          }, 350);
+        });
+      } else {
+        useMove();
+        resolveMatches(0);
+      }
+    });
+  }
+
+  /* ============================================================
+     MATCH DETECTION
+  ============================================================ */
+  function findAllMatches(){
+    const matched = new Set();
+    for(let r=0;r<GRID_SIZE;r++){
+      let runStart = 0;
+      for(let c=1;c<=GRID_SIZE;c++){
+        const prev = board[r][c-1];
+        const cur = c<GRID_SIZE ? board[r][c] : null;
+        if(cur !== prev){
+          const runLen = c - runStart;
+          if(runLen>=3) for(let k=runStart;k<c;k++) matched.add(r+','+k);
+          runStart = c;
+        }
+      }
+    }
+    for(let c=0;c<GRID_SIZE;c++){
+      let runStart = 0;
+      for(let r=1;r<=GRID_SIZE;r++){
+        const prev = board[r-1][c];
+        const cur = r<GRID_SIZE ? board[r][c] : null;
+        if(cur !== prev){
+          const runLen = r - runStart;
+          if(runLen>=3) for(let k=runStart;k<r;k++) matched.add(k+','+c);
+          runStart = r;
+        }
+      }
+    }
+    return matched;
+  }
+
+  function pointsForRunLength(len){
+    if(len<=3) return 30;
+    if(len===4) return 50;
+    if(len===5) return 80;
+    return 80 + (len-5)*40;
+  }
+
+  function scoreAndRunsForMatches(){
+    let total = 0;
+    let maxRun = 0;
+    for(let r=0;r<GRID_SIZE;r++){
+      let runStart = 0;
+      for(let c=1;c<=GRID_SIZE;c++){
+        const prev = board[r][c-1];
+        const cur = c<GRID_SIZE ? board[r][c] : null;
+        if(cur !== prev){
+          const runLen = c - runStart;
+          if(runLen>=3){ total += pointsForRunLength(runLen); maxRun = Math.max(maxRun, runLen); }
+          runStart = c;
+        }
+      }
+    }
+    for(let c=0;c<GRID_SIZE;c++){
+      let runStart = 0;
+      for(let r=1;r<=GRID_SIZE;r++){
+        const prev = board[r-1][c];
+        const cur = r<GRID_SIZE ? board[r][c] : null;
+        if(cur !== prev){
+          const runLen = r - runStart;
+          if(runLen>=3){ total += pointsForRunLength(runLen); maxRun = Math.max(maxRun, runLen); }
+          runStart = r;
+        }
+      }
+    }
+    return {total, maxRun};
+  }
+
+  /* ============================================================
+     CASCADE RESOLUTION
+  ============================================================ */
+  function resolveMatches(comboIndex){
+    const matched = findAllMatches();
+    if(matched.size===0){
+      busy = false;
+      checkNoMovesLeft();
+      return;
+    }
+
+    const {total: gainedPoints, maxRun} = scoreAndRunsForMatches();
+    const finalPoints = comboIndex>0 ? Math.round(gainedPoints * (1 + comboIndex*0.5)) : gainedPoints;
+
+    let cx=0, cy=0, count=0;
+    matched.forEach(key=>{
+      const [r,c] = key.split(',').map(Number);
+      const el = cellEls[r][c];
+      el.classList.add('crushing');
+      spawnParticles(el, board[r][c]);
+      // a little juicy "pop" per crushed fruit, slightly staggered so a
+      // 4-5 fruit match sounds like a satisfying crunchy cascade
+      sfxCrush(comboIndex, count*0.035);
+      const rect = el.getBoundingClientRect();
+      const boardRect = boardEl.getBoundingClientRect();
+      cx += (rect.left - boardRect.left + rect.width/2);
+      cy += (rect.top - boardRect.top + rect.height/2);
+      count++;
+    });
+    if(count>0){ cx/=count; cy/=count; }
+
+    addScore(finalPoints);
+    showFloatingScore(cx, cy, finalPoints);
+
+    // sound + voice + vibration based on match size / combo
+    if(comboIndex>0){
+      sfxCombo();
+      vibrate(comboIndex>=2 ? [40,30,40,30,60] : [30,20,30]);
+      if(comboIndex>=2) showVoiceBanner(pick(VOICE_PHRASES.comboBig), true);
+      else showVoiceBanner(pick(comboIndex===1 ? VOICE_PHRASES.combo2 : VOICE_PHRASES.combo3));
+      speak(comboIndex>=2 ? pick(VOICE_PHRASES.comboBig) : pick(VOICE_PHRASES.combo2));
+    } else if(matched.size >= 8){
+      sfxBigMatch();
+      vibrate([50,30,50]);
+      showVoiceBanner(pick(VOICE_PHRASES.huge));
+      speak(pick(VOICE_PHRASES.huge));
+    } else if(maxRun >= 4){
+      sfxBigMatch();
+      vibrate(35);
+      showVoiceBanner(pick(VOICE_PHRASES.big));
+      speak(pick(VOICE_PHRASES.big));
+    } else {
+      sfxSmallMatch();
+      vibrate(20);
+      const line = pick(VOICE_PHRASES.small);
+      showVoiceBanner(line);
+      speak(line);
+    }
+
+    if(comboIndex>=2 || matched.size>=10){
+      appCard.classList.remove('card-shake');
+      void appCard.offsetWidth;
+      appCard.classList.add('card-shake');
+    }
+
+    setTimeout(()=>{
+      matched.forEach(key=>{
+        const [r,c] = key.split(',').map(Number);
+        board[r][c] = null;
+      });
+      applyGravityAndRefill();
+      resolveMatches(comboIndex+1);
+    }, 300);
+  }
+
+  function spawnParticles(el, fruitKey){
+    if(!settings.animations) return;
+    const color = FRUIT_COLORS[fruitKey] || '#ff6b9d';
+    const rect = el.getBoundingClientRect();
+    const boardRect = boardEl.getBoundingClientRect();
+    const x = rect.left - boardRect.left + rect.width/2;
+    const y = rect.top - boardRect.top + rect.height/2;
+    const count = 5;
+    for(let i=0;i<count;i++){
+      const d = document.createElement('div');
+      d.className = 'particle';
+      const angle = Math.random()*Math.PI*2;
+      const dist = 16 + Math.random()*24;
+      const size = 4 + Math.random()*5;
+      d.style.setProperty('--dx', (Math.cos(angle)*dist)+'px');
+      d.style.setProperty('--dy', (Math.sin(angle)*dist)+'px');
+      d.style.left = x+'px'; d.style.top = y+'px';
+      d.style.width = size+'px'; d.style.height = size+'px';
+      d.style.background = (i%2===0) ? color : '#fff';
+      popupLayer.appendChild(d);
+      setTimeout(()=> d.remove(), 650);
+    }
+  }
+
+  function showFloatingScore(x, y, points){
+    const pop = document.createElement('div');
+    pop.className = 'float-pop';
+    pop.textContent = '+' + points;
+    pop.style.left = x+'px'; pop.style.top = y+'px';
+    popupLayer.appendChild(pop);
+    setTimeout(()=> pop.remove(), 950);
+  }
+
+  function showVoiceBanner(text, big){
+    const banner = document.createElement('div');
+    banner.className = 'voice-banner';
+    banner.textContent = text;
+    if(big){ banner.style.fontSize = 'clamp(26px, 8vw, 38px)'; }
+    popupLayer.appendChild(banner);
+    setTimeout(()=> banner.remove(), 1000);
+  }
+
+  function applyGravityAndRefill(){
+    for(let c=0;c<GRID_SIZE;c++){
+      let stack = [];
+      for(let r=GRID_SIZE-1;r>=0;r--){
+        if(board[r][c] !== null) stack.push(board[r][c]);
+      }
+      const missing = GRID_SIZE - stack.length;
+      const newColumn = [];
+      for(let i=0;i<missing;i++) newColumn.push(randomFruit());
+      for(let i=stack.length-1;i>=0;i--) newColumn.push(stack[i]);
+      for(let r=0;r<GRID_SIZE;r++) board[r][c] = newColumn[r];
+    }
+    rebuildBoardVisualAfterCascade();
+  }
+
+  function rebuildBoardVisualAfterCascade(){
+    boardEl.querySelectorAll('.fruit').forEach(el=> el.remove());
+    cellEls = [];
+    for(let r=0;r<GRID_SIZE;r++){
+      const rowEls = [];
+      for(let c=0;c<GRID_SIZE;c++){
+        const f = makeFruitEl(r,c,board[r][c]);
+        f.classList.add('spawn');
+        boardEl.appendChild(f);
+        rowEls.push(f);
+      }
+      cellEls.push(rowEls);
+    }
+  }
+
+  /* ============================================================
+     SCORING / MOVES / GAME OVER
+  ============================================================ */
+  function addScore(pts){
+    score += pts;
+    scoreEl.textContent = score;
+    if(score > best){
+      best = score;
+      bestEl.textContent = best;
+    }
+  }
+
+  function useMove(){
+    moves -= 1;
+    movesEl.textContent = Math.max(moves,0);
+    movesStatEl.classList.toggle('low', moves<=5 && moves>0);
+  }
+
+  function checkNoMovesLeft(){
+    if(moves<=0) endGame();
+  }
+
+  function endGame(){
+    busy = true;
+    stopMusic();
+    sfxGameOver();
+    vibrate([60,40,60,40,100]);
+    const isNewBest = score >= best;
+    if(isNewBest){
+      best = score;
+      safeStorage.set('fruitMatchBest', best);
+      bestEl.textContent = best;
+      startBestEl.textContent = best;
+    }
+    finalScoreEl.textContent = score;
+    finalBestEl.textContent = best;
+    newBestBadge.style.display = isNewBest ? 'inline-block' : 'none';
+    gameOverOverlay.classList.add('show');
+  }
+
+  /* ============================================================
+     START / RESTART / PAUSE
+  ============================================================ */
+  function startNewGame(){
+    score = 0;
+    moves = START_MOVES;
+    selected = null;
+    busy = false;
+    paused = false;
+    scoreEl.textContent = '0';
+    movesEl.textContent = String(START_MOVES);
+    movesStatEl.classList.remove('low');
+    bestEl.textContent = best;
+    gameOverOverlay.classList.remove('show');
+    pauseOverlay.classList.remove('show');
+    board = createBoard();
+    buildCellsDOM();
+    showScreen('game');
+    musicStep = 0;
+    stopMusic();
+    startMusic();
+  }
+
+  function goToMainMenu(){
+    paused = false;
+    stopMusic();
+    pauseOverlay.classList.remove('show');
+    gameOverOverlay.classList.remove('show');
+    startBestEl.textContent = best;
+    showScreen('start');
+  }
+
+  function togglePause(forceState){
+    const newPaused = (typeof forceState==='boolean') ? forceState : !paused;
+    paused = newPaused;
+    busy = paused ? true : busy;
+    pauseOverlay.classList.toggle('show', paused);
+    if(paused){ stopMusic(); }
+    else{ busy = false; startMusic(); }
+  }
+
+  /* ============================================================
+     UI: SOUND TOGGLE BUTTONS
+  ============================================================ */
+  function refreshSoundButtons(){
+    soundBtn.textContent = settings.sound ? '🔊' : '🔇';
+    soundBtn.classList.toggle('muted', !settings.sound);
+    startSoundBtn.textContent = settings.sound ? '🔊 SOUND: ON' : '🔇 SOUND: OFF';
+  }
+
+  function toggleSound(){
+    settings.sound = !settings.sound;
+    saveSettings();
+    refreshSoundButtons();
+    syncSettingsUI();
+    if(settings.sound){
+      ensureAudio(); sfxButton();
+      if(screens.game.classList.contains('active') && !paused) startMusic();
+    } else {
+      stopMusic();
+    }
+  }
+
+  document.getElementById('soundBtn').addEventListener('click', ()=>{ unlockOnFirstInteraction(); toggleSound(); });
+  document.getElementById('startSoundBtn').addEventListener('click', ()=>{ unlockOnFirstInteraction(); toggleSound(); });
+
+  /* ============================================================
+     UI: SETTINGS MODAL
+  ============================================================ */
+  const toggleSoundEl = document.getElementById('toggleSound');
+  const toggleMusicEl = document.getElementById('toggleMusic');
+  const toggleVoiceEl = document.getElementById('toggleVoice');
+  const toggleVibrationEl = document.getElementById('toggleVibration');
+  const toggleAnimationsEl = document.getElementById('toggleAnimations');
+  const volumeSlider = document.getElementById('volumeSlider');
+
+  function syncSettingsUI(){
+    toggleSoundEl.classList.toggle('on', settings.sound);
+    toggleMusicEl.classList.toggle('on', settings.music);
+    toggleVoiceEl.classList.toggle('on', settings.voice);
+    toggleVibrationEl.classList.toggle('on', settings.vibration);
+    toggleAnimationsEl.classList.toggle('on', settings.animations);
+    volumeSlider.value = settings.volume;
+    document.body.classList.toggle('no-anim', !settings.animations);
+  }
+
+  function bindToggle(el, key, extra){
+    el.addEventListener('click', ()=>{
+      unlockOnFirstInteraction();
+      settings[key] = !settings[key];
+      saveSettings();
+      syncSettingsUI();
+      refreshSoundButtons();
+      if(extra) extra();
+      sfxButton();
+    });
+  }
+  bindToggle(toggleSoundEl, 'sound', ()=>{
+    if(settings.sound){ ensureAudio(); if(screens.game.classList.contains('active') && !paused) startMusic(); }
+    else{ stopMusic(); }
+  });
+  bindToggle(toggleMusicEl, 'music', ()=>{
+    if(settings.music && settings.sound && screens.game.classList.contains('active') && !paused) startMusic();
+    else stopMusic();
+  });
+  bindToggle(toggleVoiceEl, 'voice');
+  bindToggle(toggleVibrationEl, 'vibration', ()=>{ if(settings.vibration) vibrate(20); });
+  bindToggle(toggleAnimationsEl, 'animations');
+
+  volumeSlider.addEventListener('input', ()=>{
+    settings.volume = parseInt(volumeSlider.value,10);
+    applyVolume();
+  });
+  volumeSlider.addEventListener('change', ()=>{
+    saveSettings();
+  });
+
+  function openSettings(){ unlockOnFirstInteraction(); syncSettingsUI(); settingsOverlay.classList.add('show'); }
+  function closeSettings(){ settingsOverlay.classList.remove('show'); sfxButton(); }
+
+  document.getElementById('startSettingsBtn').addEventListener('click', openSettings);
+  document.getElementById('settingsBtn').addEventListener('click', openSettings);
+  document.getElementById('pauseSettingsBtn').addEventListener('click', openSettings);
+  document.getElementById('closeSettingsBtn').addEventListener('click', closeSettings);
+
+  /* ============================================================
+     UI: PAUSE MENU
+  ============================================================ */
+  document.getElementById('pauseBtn').addEventListener('click', ()=>{
+    unlockOnFirstInteraction(); sfxButton(); togglePause(true);
+  });
+  document.getElementById('resumeBtn').addEventListener('click', ()=>{
+    sfxButton(); togglePause(false);
+  });
+  document.getElementById('pauseRestartBtn').addEventListener('click', ()=>{
+    sfxButton(); startNewGame();
+  });
+  document.getElementById('mainMenuBtn').addEventListener('click', ()=>{
+    sfxButton(); goToMainMenu();
+  });
+
+  /* ============================================================
+     UI: GAME OVER / RESTART / START
+  ============================================================ */
+  document.getElementById('restartBtn').addEventListener('click', ()=>{ sfxButton(); startNewGame(); });
+  document.getElementById('gameOverMenuBtn').addEventListener('click', ()=>{ sfxButton(); goToMainMenu(); });
+
+  document.getElementById('startBtn').addEventListener('click', ()=>{
+    unlockOnFirstInteraction();
+    ensureAudio();
+    sfxStart();
+    startNewGame();
+  });
+
+  /* ============================================================
+     PREVENT UNWANTED GESTURES (scroll/zoom) DURING PLAY
+  ============================================================ */
+  boardWrap.addEventListener('touchmove', (e)=>{ e.preventDefault(); }, {passive:false});
+  document.addEventListener('gesturestart', (e)=> e.preventDefault());
+  let lastTouchEnd = 0;
+  document.addEventListener('touchend', (e)=>{
+    const now = Date.now();
+    if(now - lastTouchEnd <= 300) e.preventDefault(); // block double-tap zoom
+    lastTouchEnd = now;
+  }, {passive:false});
+
+  /* ============================================================
+     INIT
+  ============================================================ */
+  function init(){
+    buildAmbient();
+    bestEl.textContent = best;
+    startBestEl.textContent = best;
+    refreshSoundButtons();
+    syncSettingsUI();
+  }
+
+  init();
+})();
+</script>
+</body>
+</html>
